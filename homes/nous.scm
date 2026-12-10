@@ -15,6 +15,7 @@
              (gnu packages vim)
              (gnu packages)
              (gnu services)
+             (nongnu packages game-client)
              (nongnu packages mozilla)
              (nongnu packages nvidia)
              (buffersquid config)
@@ -34,6 +35,7 @@
                                 #:driver %nvidia-driver)
                   freecad
                   kicad
+                  steam
                   wine-game-runner
                   openmw
                   spotify
