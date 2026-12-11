@@ -3,7 +3,6 @@
              (gnu home services shells)
              (gnu home services ssh)
              (gnu home)
-             (gnu packages electronics)
              (gnu packages engineering)
              (gnu packages game-development)
              (gnu packages gnupg)
@@ -19,23 +18,25 @@
              (buffersquid config)
              (buffersquid packages ai)
              (buffersquid packages game-runtime)
+             (buffersquid packages electronics)
              (suika-chan packages music))
 
 (home-environment
-  (packages (list git
-                  neovim
-                  tmux
-                  openssh
-                  gnupg
-                  (replace-mesa firefox
-                                #:driver %nvidia-driver)
-                  freecad
-                  kicad
-                  steam
-                  wine-game-runner
-                  openmw
-                  spotify
-                  codex))
+  (packages
+    (list git
+          neovim
+          tmux
+          openssh
+          gnupg
+          (replace-mesa firefox
+                        #:driver %nvidia-driver)
+          freecad
+          kicad-full
+          steam
+          wine-game-runner
+          openmw
+          spotify
+          codex))
 
   (services
    (append (list (service home-bash-service-type
