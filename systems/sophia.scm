@@ -1,5 +1,6 @@
 (use-modules (gnu)
              (buffersquid config)
+             (buffersquid services gnome)
              (gnu services)
              (gnu system file-systems)
              (nongnu packages linux)
@@ -90,7 +91,7 @@
 
        (service pcscd-service-type)
 
-       (service gnome-desktop-service-type))
+       minimal-gnome-service)
 
       (modify-services %desktop-services
         (gdm-service-type config =>
