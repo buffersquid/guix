@@ -22,8 +22,9 @@ restore_vt() {
 }
 
 case "${1-}/${2-}" in
-    pre/suspend)
-        log "pre/suspend started"
+    pre/suspend|pre/hibernate)
+        sleep_action=$2
+        log "pre/$sleep_action started"
 
         if ! mkdir -p "$RUN_DIR"; then
             log "ERROR: mkdir failed"
@@ -41,18 +42,19 @@ case "${1-}/${2-}" in
             exit 1
         fi
 
-        if printf '%s\n' suspend > /proc/driver/nvidia/suspend; then
-            log "NVIDIA accepted suspend"
+        if printf '%s\n' "$sleep_action" > /proc/driver/nvidia/suspend; then
+            log "NVIDIA accepted $sleep_action"
         else
             rc=$?
-            log "ERROR: NVIDIA suspend write failed"
+            log "ERROR: NVIDIA $sleep_action write failed"
             restore_vt || :
             exit "$rc"
         fi
         ;;
 
-    post/suspend)
-        log "post/suspend started"
+    post/suspend|post/hibernate)
+        sleep_action=$2
+        log "post/$sleep_action started"
 
         if printf '%s\n' resume > /proc/driver/nvidia/suspend; then
             rc=0
@@ -67,7 +69,7 @@ case "${1-}/${2-}" in
             [ "$rc" -ne 0 ] || rc=1
         fi
 
-        log "post/suspend finished"
+        log "post/$sleep_action finished"
         exit "$rc"
         ;;
 esac

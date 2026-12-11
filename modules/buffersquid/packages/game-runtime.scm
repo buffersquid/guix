@@ -31,7 +31,7 @@ if [[ ! -f \"$EXE\" ]]; then
 fi
 
 if [[ -z \"${DISPLAY:-}\" ]]; then
-    echo \"DISPLAY is unset; launch from your Niri session.\" >&2
+    echo \"DISPLAY is unset; launch from a graphical session with XWayland enabled.\" >&2
     exit 1
 fi
 
@@ -81,5 +81,5 @@ exec wine \"$EXE\" \"$@\"
 
     (home-page "https://github.com/buffersquid/buffersquid")
     (synopsis "Launch Windows games with Wine")
-    (description "A reusable Wine game launcher for Guix and Niri.")
+    (description "A reusable Wine game launcher for Guix desktop sessions using XWayland.")
     (license gpl3+)))
