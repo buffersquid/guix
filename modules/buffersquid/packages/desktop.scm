@@ -1,6 +1,7 @@
 (define-module (buffersquid packages desktop)
   #:use-module (gnu packages gnome)
   #:use-module (gnu packages terminals)
+  #:use-module (gnu packages xdisorg)
   #:use-module (guix packages)
   #:use-module (srfi srfi-1)
   #:export (%gnome-core-utilities-minimal
@@ -24,4 +25,5 @@
 
 (define %desktop-packages
   (list nautilus
-        kitty))
+        kitty
+        wl-clipboard))
