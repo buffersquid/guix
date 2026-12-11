@@ -19,14 +19,12 @@
              (nongnu packages mozilla)
              (nongnu packages nvidia)
              (buffersquid config)
-             (buffersquid packages desktop)
              (buffersquid packages ai)
              (buffersquid packages game-runtime)
              (suika-chan packages music))
 
 (home-environment
-  (packages (list niri-desktop
-                  git
+  (packages (list git
                   neovim
                   tmux
                   openssh
@@ -45,8 +43,8 @@
    (append (list (service home-bash-service-type
                           (home-bash-configuration
                            (guix-defaults? #t)))
-                 (service home-dbus-service-type)
-                 (service home-pipewire-service-type)
+                 ; (service home-dbus-service-type)
+                 ; (service home-pipewire-service-type)
                  (service home-ssh-agent-service-type)
                  (service home-gpg-agent-service-type
                           (home-gpg-agent-configuration (pinentry-program (file-append

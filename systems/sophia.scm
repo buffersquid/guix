@@ -5,12 +5,16 @@
              (nongnu packages linux)
              (nongnu packages nvidia)
              (nongnu system linux-initrd)
-             (nonguix transformations))
+             (nonguix transformations)
+             (buffersquid packages desktop))
+
 (use-service-modules cups
                      desktop
                      networking
                      ssh
+                     sddm
                      xorg
+                     dbus
                      security-token)
 
 (define nongnu-key
@@ -85,6 +89,10 @@
                                                                              (local-file
                                                                               "../files/scripts/nvidia-sleep-hook")))))
                    (service pcscd-service-type)
+                   (service dbus-root-service-type)
+                   (service polkit-service-type)
+                   (service sddm-service-type
+                            (sddm-configuration))
                    (simple-service 'x11-unix-directory activation-service-type
                                    #~(begin
                                        (use-modules (guix build utils))
@@ -93,7 +101,8 @@
                                        (chmod "/tmp/.X11-unix" #o1777))))
              %base-services))
 
-    (packages %base-packages)))
+    (packages (append (list lxqt-desktop)
+                            %base-packages))))
 
 ;; The machine has a GeForce GTX 1650 (Turing).  Use the Nonguix NVIDIA
 ;; driver stack with DRM modesetting enabled for Wayland compositors such as
