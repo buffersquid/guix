@@ -32,7 +32,7 @@
                         #:driver %nvidia-driver)
           freecad
           kicad-full
-          steam
+          steam-nvidia-620
           wine-game-runner
           openmw
           spotify
