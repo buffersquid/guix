@@ -8,9 +8,11 @@
   #:use-module (guix build-system copy)
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system gnu)
+  #:use-module (guix build-system go)
 
   #:use-module (buffersquid config)
   #:use-module (buffersquid packages python-xyz)
+  #:use-module (buffersquid packages golang-xyz)
 
   #:use-module (gnu packages compression)
   #:use-module (gnu packages curl)
@@ -24,6 +26,9 @@
   #:use-module (gnu packages python-crypto)
   #:use-module (gnu packages python-web)
   #:use-module (gnu packages python-build)
+  #:use-module (gnu packages golang)
+  #:use-module (gnu packages golang-xyz)
+  #:use-module (gnu packages golang-build)
 
   #:use-module (nongnu packages game-client)
   #:use-module (nonguix multiarch-container)
@@ -294,4 +299,56 @@ from Modding-OpenMW.com.")
      "Tes3cmd is a command-line tool for examining, modifying, and cleaning
 Morrowind TES3 ESP and ESM plugins. This version includes fixes for
 duplicate dialogue records and case-insensitive global replacement.")
+    (license license:expat)))
+
+(define-public momw-configurator
+  (package
+    (name "momw-configurator")
+    (version "1.28")
+    (source
+     (origin
+       (method url-fetch)
+       (uri
+        (string-append
+         "https://gitlab.com/modding-openmw/momw-configurator/"
+         "-/archive/" version "/momw-configurator-" version ".tar.gz"))
+       (sha256
+        (base32
+         "15m7bxs8q518qr3y8qrb0fsaf4b3rc8v02m2inafmijr2bbzjrsj"))))
+
+    (build-system go-build-system)
+
+    (arguments
+     (list
+      #:go go-1.27
+      #:import-path
+      "gitlab.com/modding-openmw/momw-configurator/cmd/momw-configurator"
+      #:unpack-path
+      "gitlab.com/modding-openmw/momw-configurator"
+      #:install-source? #f
+      #:tests? #t
+      #:test-subdirs #~(list "...")
+      #:build-flags
+      #~(list
+         "-buildmode=pie"
+         "-trimpath"
+         (string-append
+          "-ldflags=-X gitlab.com/modding-openmw/momw-configurator/cfg.Version="
+          #$version))))
+
+    (native-inputs
+      (list
+        go-github-com-alexflint-go-arg-1.5.1
+        go-github-com-bigkevmcd-go-configparser-0.0.0-20240808124832-fc81059ea0bd
+        go-github-com-pelletier-go-toml-v2
+        go-golang-org-x-sys
+        go-gopkg-in-yaml-v3))
+
+    (home-page
+     "https://modding-openmw.gitlab.io/momw-configurator/")
+    (synopsis "OpenMW modlist configuration generator")
+    (description
+     "MOMW Configurator generates OpenMW configuration files for
+modlists hosted on Modding-OpenMW.com. It also coordinates auxiliary
+modding tools and supports custom configuration rules.")
     (license license:expat)))
