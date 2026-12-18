@@ -1,12 +1,13 @@
 (define-module (buffersquid packages games)
   #:use-module (guix gexp)
   #:use-module (guix packages)
-  #:use-module (guix licenses)
+  #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix utils)
   #:use-module (guix git-download)
   #:use-module (guix download)
   #:use-module (guix build-system copy)
   #:use-module (guix build-system pyproject)
+  #:use-module (guix build-system gnu)
 
   #:use-module (buffersquid config)
   #:use-module (buffersquid packages python-xyz)
@@ -17,6 +18,8 @@
   #:use-module (gnu packages vulkan)
   #:use-module ((gnu packages game-development)
                 #:prefix upstream:)
+  #:use-module (gnu packages perl)
+  #:use-module (gnu packages python)
   #:use-module (gnu packages python-xyz)
   #:use-module (gnu packages python-crypto)
   #:use-module (gnu packages python-web)
@@ -82,7 +85,7 @@
     (synopsis "Mod Organizer 2 Linux Installer")
     (description
      "Installer for Mod Organizer 2 on Linux.")
-    (license gpl3)
+    (license license:gpl3)
     (supported-systems '("x86_64-linux"))))
 
 
@@ -224,4 +227,71 @@
     (description
      "UMO automates downloading, extracting, and updating OpenMW modlists
 from Modding-OpenMW.com.")
-    (license agpl3+)))
+    (license license:agpl3+)))
+
+(define-public tes3cmd
+  (package
+    (name "tes3cmd")
+    (version "1.2")
+    (source
+     (origin
+       (method url-fetch)
+       (uri
+        "https://modding-openmw.gitlab.io/tes3cmd-build/downloads/tes3cmd-source.tar.gz")
+       (sha256
+        (base32
+         "0gikn1zq20lnlak14is9509vq9pd3d76d1mq2h5jwzihhcygbba6"))))
+
+    (build-system gnu-build-system)
+
+    (arguments
+     (list
+      #:tests? #t
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'configure)
+          (delete 'build)
+
+          (replace 'check
+            (lambda _
+              (invoke "perl" "-c" "tes3cmd")
+              (invoke "python3" "tests/test_regressions.py")))
+
+          (replace 'install
+            (lambda _
+              (let* ((out (assoc-ref %outputs "out"))
+                     (bin (string-append out "/bin"))
+                     (doc (string-append
+                           out "/share/doc/tes3cmd-" #$version)))
+
+                (mkdir-p bin)
+                (mkdir-p doc)
+
+                (install-file "tes3cmd" bin)
+                (chmod (string-append bin "/tes3cmd") #o555)
+
+                (for-each
+                 (lambda (file)
+                   (install-file file doc))
+                 '("LICENSE"
+                   "Readme.txt"
+                   "ChangeLog"
+                   "README.md"
+                   "PATCHES.md"))
+
+                (copy-recursively "Docs"
+                                  (string-append doc "/Docs"))))))))
+
+    (inputs
+     (list perl))
+
+    (native-inputs
+     (list python))
+
+    (home-page "https://modding-openmw.gitlab.io/tes3cmd-build/")
+    (synopsis "Morrowind plugin command-line toolkit")
+    (description
+     "Tes3cmd is a command-line tool for examining, modifying, and cleaning
+Morrowind TES3 ESP and ESM plugins. This version includes fixes for
+duplicate dialogue records and case-insensitive global replacement.")
+    (license license:expat)))
