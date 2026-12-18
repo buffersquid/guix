@@ -9,11 +9,14 @@
   #:use-module (guix build-system pyproject)
   #:use-module (guix build-system gnu)
   #:use-module (guix build-system go)
+  #:use-module (guix build-system cargo)
 
   #:use-module (buffersquid config)
+  #:use-module (buffersquid packages rust-crates)
   #:use-module (buffersquid packages python-xyz)
   #:use-module (buffersquid packages golang-xyz)
 
+  #:use-module (gnu packages base)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages curl)
   #:use-module (gnu packages fontutils)
@@ -352,3 +355,107 @@ duplicate dialogue records and case-insensitive global replacement.")
 modlists hosted on Modding-OpenMW.com. It also coordinates auxiliary
 modding tools and supports custom configuration rules.")
     (license license:expat)))
+
+(define esplugin-source
+  (origin
+    (method url-fetch)
+    (uri
+     "https://github.com/benjaminwinger/esplugin/archive/4c81c5a6d95cbbb9cb546818ca89cc3ef992a6b2.tar.gz")
+    (sha256
+     (base32 "1l6byh9i00w03vwqqgd0brln8x8dp8xph9hlyb04s9b0kry8dl4d"))))
+
+(define serde-yaml-source
+  (origin
+    (method url-fetch)
+    (uri
+     "https://github.com/benjaminwinger/serde-yaml/archive/8b99bd741088f12f607d74bfabb863a9894a2965.tar.gz")
+    (sha256
+     (base32 "1dncps69v7k1zxihsxwlx91816gvvphvlcs70346jxyvadhy8j0i"))))
+
+(define openmw-config-source
+  (origin
+    (method url-fetch)
+    (uri
+     "https://github.com/DreamWeave-MP/Openmw_Config/archive/8d9ee4ddcfd02c9d14eb539851fe929259eb9925.tar.gz")
+    (sha256
+     (base32 "0dhkw19nf9z7acip5nrxr27bix6nw4k8h56825ncw5pw999vrd4m"))))
+
+
+(define-public delta-plugin
+  (package
+    (name "delta-plugin")
+    (version "0.25.3")
+
+    (source
+     (origin
+       (method url-fetch)
+       (uri
+        (string-append
+         "https://gitlab.com/portmod/delta-plugin/-/archive/"
+         version "/delta-plugin-" version ".tar.gz"))
+       (sha256
+        (base32
+         "0rdwds3ydqy1rv1dzfqc0md4s91glinlp6n8y0lni02rxyf1qbrh"))))
+
+    (build-system cargo-build-system)
+
+    (arguments
+     (list
+      #:install-source? #f
+      #:tests? #t
+      #:phases
+      #~(modify-phases %standard-phases
+
+          ;; Provide the three Git dependencies locally.
+          (add-after 'unpack 'unpack-git-dependencies
+            (lambda* (#:key inputs #:allow-other-keys)
+              (mkdir-p "vendor/esplugin")
+              (mkdir-p "vendor/serde-yaml")
+              (mkdir-p "vendor/openmw-config")
+
+              (invoke "tar" "xf"
+                      (assoc-ref inputs "esplugin-source")
+                      "--strip-components=1"
+                      "-C" "vendor/esplugin")
+
+              (invoke "tar" "xf"
+                      (assoc-ref inputs "serde-yaml-source")
+                      "--strip-components=1"
+                      "-C" "vendor/serde-yaml")
+
+              (invoke "tar" "xf"
+                      (assoc-ref inputs "openmw-config-source")
+                      "--strip-components=1"
+                      "-C" "vendor/openmw-config")
+
+              ;; Replace remote Git dependencies with local paths.
+             (substitute* "Cargo.toml"
+               (("^esplugin = .*")
+                "esplugin = { path = \"vendor/esplugin\" }\n")
+               (("^serde_yaml = .*")
+                "serde_yaml = { path = \"vendor/serde-yaml\" }\n")
+               (("^openmw-config = .*")
+                "openmw-config = { path = \"vendor/openmw-config\" }\n")))))))
+
+    (inputs
+      (append
+       (list
+        (list "esplugin-source" esplugin-source)
+        (list "serde-yaml-source" serde-yaml-source)
+        (list "openmw-config-source" openmw-config-source))
+       (map (lambda (source)
+              (list (origin-file-name source) source))
+            (cargo-inputs 'delta-plugin
+                          #:module '(buffersquid packages rust-crates)))))
+
+    (native-inputs
+     (list tar))
+
+    (home-page "https://gitlab.com/portmod/delta-plugin")
+    (synopsis "Elder Scrolls plugin transcoder and merger")
+    (description
+     "DeltaPlugin is a command-line tool for converting, comparing,
+filtering, and merging Elder Scrolls plugin files. It supports ESP,
+ESM, OMWAddon, and OMWGame formats, including YAML-based plugin
+representations and automatic conflict resolution when merging plugins.")
+    (license license:gpl3+)))
