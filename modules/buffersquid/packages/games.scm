@@ -20,7 +20,7 @@
   #:use-module (nonguix multiarch-container)
   #:use-module (nongnu packages nvidia)
 
-  #:export (mo2-lint))
+  #:export (mo2-lint openmw-rc3))
 
 
 ;; --------------------------------------------------------------------------
@@ -118,3 +118,20 @@
 
 (define-public mo2-lint
   (nonguix-container->package mo2-lint-container))
+
+(define-public openmw-rc3
+  (let ((version "0.52.0-rc3"))
+    (package
+      (inherit upstream:openmw)
+      (name "openmw-rc3")
+      (version version)
+      (source
+       (origin
+         (method git-fetch)
+         (uri (git-reference
+               (url "https://github.com/OpenMW/openmw")
+               (commit "openmw-52-rc3")))
+         (file-name (git-file-name "openmw" version))
+         (sha256
+          (base32
+           "063nx2jd8p0lg1zssdynxrh5mc78x2sakln6i00pacj5ncxz9vq8")))))))

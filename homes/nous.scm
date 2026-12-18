@@ -4,7 +4,6 @@
              (gnu home services ssh)
              (gnu home)
              (gnu packages engineering)
-             (gnu packages game-development)
              (gnu packages gnupg)
              (gnu packages ssh)
              (gnu packages tmux)
@@ -18,6 +17,7 @@
              (buffersquid config)
              (buffersquid packages ai)
              (buffersquid packages game-runtime)
+             (buffersquid packages games)
              (buffersquid packages electronics)
              (suika-chan packages music))
 
@@ -34,7 +34,7 @@
           kicad-full
           steam-nvidia-620
           wine-game-runner
-          openmw
+          openmw-rc3
           spotify
           codex))
 
