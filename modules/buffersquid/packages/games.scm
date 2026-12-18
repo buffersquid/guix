@@ -682,3 +682,82 @@ conflicts, repairs landscape seams, and generates an OpenMW OMWAddon
 or classic Morrowind ESP plugin.")
 
     (license license:expat)))
+
+(define-public openmw-validator
+  (package
+    (name "openmw-validator")
+    (version "1.16")
+
+    (source
+     (origin
+       (method git-fetch)
+       (uri
+        (git-reference
+         (url "https://gitlab.com/modding-openmw/openmw-validator.git")
+         (commit "49bc2a09f65f18a742a61700fac2d88ccd6d867f")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1y0lzs4v75fpjaypm2hbqpn97pvi16ha6k4z47gzcgkmiv5m5zka"))))
+
+    (build-system go-build-system)
+
+    (arguments
+     (list
+      #:go go-1.27
+      #:import-path
+      "git.sr.ht/~hristoast/openmw-validator/cmd/openmw-validator"
+      #:unpack-path
+      "git.sr.ht/~hristoast/openmw-validator"
+      #:install-source? #f
+      #:tests? #t
+      #:test-subdirs #~(list "...")
+
+      #:phases
+      #~(modify-phases %standard-phases
+
+          ;; Upstream's test suite expects a generated
+          ;; problems-openmw.cfg in the repository root.
+          (add-after 'unpack 'prepare-test-config
+            (lambda _
+              (let* ((source-dir
+                      "src/git.sr.ht/~hristoast/openmw-validator")
+                     (template
+                      (string-append
+                       source-dir "/problems-openmw.cfg.in"))
+                     (config
+                      (string-append
+                       source-dir "/problems-openmw.cfg")))
+
+                ;; Replace the test fixture's root path.
+                (substitute* template
+                  (("_ROOT_PATH_")
+                   (canonicalize-path source-dir)))
+
+                (copy-file template config)))))
+
+      #:build-flags
+      #~(list
+          "-buildmode=pie"
+          (string-append
+           "-ldflags=-s -w -X git.sr.ht/~hristoast/openmw-validator/config.Version="
+           #$version))))
+
+      (native-inputs
+        (list
+          go-github-com-alexflint-go-arg-1.4.2
+          go-golang-org-x-sys-0.26.0))
+
+    (home-page
+     "https://modding-openmw.gitlab.io/openmw-validator/")
+
+    (synopsis "OpenMW configuration and load-order validator")
+
+    (description
+     "OpenMW-Validator checks OpenMW configuration files for invalid
+data paths, missing content files, duplicate entries, and potential
+load-order conflicts. It scans data directories and identifies files
+overwritten by later entries in the load order, including resources
+referenced by Lua scripts.")
+
+    (license license:gpl3)))

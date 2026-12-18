@@ -218,3 +218,80 @@ data.")
     (description "Go implementation of the Python @code{ConfigParser} class.")
     (license license:expat)))
 
+(define-public go-github-com-alexflint-go-scalar-1.0.0
+  (package
+    (name "go-github-com-alexflint-go-scalar")
+    (version "1.0.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/alexflint/go-scalar")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0j2z2z01vy0mx2wz1z8lhw5w1qswakxr08s20a4ggpignqp5mq0m"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/alexflint/go-scalar"))
+    (propagated-inputs (list go-github-com-stretchr-testify-1.2.2))
+    (home-page "https://github.com/alexflint/go-scalar")
+    (synopsis "Scalar parsing library")
+    (description
+     "Scalar is a library for parsing strings into arbitrary scalars (integers,
+floats, strings, booleans, etc).  It is helpful for tasks such as parsing
+strings passed as environment variables or command line arguments.")
+    (license license:bsd-2)))
+
+(define-public go-github-com-alexflint-go-arg-1.4.2
+  (package
+    (name "go-github-com-alexflint-go-arg")
+    (version "1.4.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/alexflint/go-arg")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1f2z6i2n9niy6wypd41ikzizws7bl43fr852z4af5hd41dynx6p0"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/alexflint/go-arg"
+      #:test-flags #~(list "-vet=off")))
+    (propagated-inputs (list go-github-com-alexflint-go-scalar-1.0.0
+                             go-github-com-stretchr-testify-1.2.2))
+    (home-page "https://github.com/alexflint/go-arg")
+    (synopsis "Installation")
+    (description
+     "Package arg parses command line arguments using the fields from a struct.")
+    (license license:bsd-2)))
+
+(define-public go-golang-org-x-sys-0.26.0
+  (package
+    (name "go-golang-org-x-sys")
+    (version "0.26.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://go.googlesource.com/sys")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "1qdg8lrc5f8527adc9xarp4dm30i2la02h7x3nhj6486vlkw762a"))))
+    (build-system go-build-system)
+    (arguments
+    (list
+     #:skip-build? #t
+     #:import-path "golang.org/x/sys"))
+    (home-page "https://golang.org/x/sys")
+    (synopsis "sys")
+    (description
+     "This repository holds supplemental Go packages for low-level interactions with
+the operating system.")
+    (license license:bsd-3)))
+
