@@ -19,6 +19,10 @@
   #:use-module (gnu packages base)
   #:use-module (gnu packages compression)
   #:use-module (gnu packages curl)
+  #:use-module (gnu packages gtk)
+  #:use-module (gnu packages webkit)
+  #:use-module (gnu packages gnome)
+  #:use-module (gnu packages pkg-config)
   #:use-module (gnu packages fontutils)
   #:use-module (gnu packages vulkan)
   #:use-module ((gnu packages game-development)
@@ -761,3 +765,272 @@ overwritten by later entries in the load order, including resources
 referenced by Lua scripts.")
 
     (license license:gpl3)))
+
+;; --------------------------------------------------------------------------
+;; Wraithguard Toolkit sources
+;; --------------------------------------------------------------------------
+
+(define wraithguard-tes3-source
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/staticnation/tes3")
+          (commit "710b0e214f16400bc4f7a5f8e769a37dab52b3e1")))
+    (file-name (git-file-name "wraithguard-tes3" "0.0.0-710b0e2"))
+    (sha256
+     (base32
+      "06wha3ikrwpvhd66bryp32k4llqagb38rd18ffgxqkwfriv0cm1j"))))
+
+(define wraithguard-gtk-patches-source
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/staticnation/gtk-0.18-patches")
+          (commit "ca1a52586f00017b571d044d789b19a42cf8820e")))
+    (file-name (git-file-name "wraithguard-gtk-patches" "0.0.0-ca1a525"))
+    (sha256
+     (base32
+      "0q1rnndim6dz7c0l4p8cxnsrmvmki90iik98ca883x3pjv0v8rx8"))))
+
+(define wraithguard-merge-to-master-source
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/staticnation/merge_to_master")
+          (commit "5ae6ff58ec08af65b63fd8926b55b95811522c73")))
+    (file-name
+     (git-file-name "wraithguard-merge-to-master" "0.0.0-5ae6ff5"))
+    (sha256
+     (base32
+      "1vhkm25zbh9i3xwd2yba3zmrlqbihnlp495sxy39zgid6n12vmn3"))))
+
+(define wraithguard-tes3cmd-source
+  (origin
+    (method git-fetch)
+    (uri (git-reference
+          (url "https://github.com/staticnation/tes3cmd-rs")
+          (commit "9b7ae596a4ad64da59f6d73909d2273e6b95d94d")))
+    (file-name (git-file-name "wraithguard-tes3cmd" "0.0.0-9b7ae59"))
+    (sha256
+     (base32
+      "13kaw1vs0hxw9ig910hkr6awl9hjxa3zh6qy1afw6q3ha5fjxx6y"))))
+
+
+;; --------------------------------------------------------------------------
+;; Wraithguard Toolkit
+;; --------------------------------------------------------------------------
+
+(define-public wraithguard-toolkit
+  (package
+    (name "wraithguard-toolkit")
+    (version "5.0.9")
+
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/staticnation/WraithguardToolkit")
+             (commit "e3ecb7ef73584f54313f860d3ecd22e95ca6383f")))
+       (file-name (git-file-name "wraithguard-toolkit" version))
+       (sha256
+        (base32
+         "0vmf8rjbwy0q6kfc6bgy14n49b42dlpdz2i61yziikx9rmr4l35x"))))
+
+    (build-system cargo-build-system)
+
+    (arguments
+     (list
+      #:install-source? #f
+      #:tests? #f
+
+      #:cargo-build-flags
+      ''("--release")
+
+      #:cargo-install-paths
+      ''("." "cli")
+
+      #:phases
+      #~(modify-phases %standard-phases
+
+          ;; Work from the Cargo workspace root.
+          (add-after 'unpack 'enter-viewer-shell
+            (lambda _
+              (chdir "viewer-shell")))
+
+          ;; ----------------------------------------------------------------
+          ;; Vendor all Git dependencies.
+          ;; Place them OUTSIDE viewer-shell so their own Cargo workspaces
+          ;; remain independent.
+          ;; ----------------------------------------------------------------
+
+          (add-after 'enter-viewer-shell 'vendor-git-dependencies
+            (lambda* (#:key inputs #:allow-other-keys)
+
+              (mkdir-p "../vendor")
+
+              (copy-recursively
+               (assoc-ref inputs "tes3-source")
+               "../vendor/tes3")
+
+              (copy-recursively
+               (assoc-ref inputs "gtk-patches-source")
+               "../vendor/gtk-0.18-patches")
+
+              (copy-recursively
+               (assoc-ref inputs "merge-to-master-source")
+               "../vendor/merge_to_master")
+
+              (copy-recursively
+               (assoc-ref inputs "tes3cmd-source")
+               "../vendor/tes3cmd-rs")
+
+
+              ;; ----------------------------------------------------------
+              ;; Patch the workspace-root Cargo.toml.
+              ;; This includes the upstream Greatness7 -> staticnation
+              ;; TES3 override and the four GTK patches.
+              ;; ----------------------------------------------------------
+
+              (substitute* "Cargo.toml"
+
+                ;; TES3 workspace.
+                (("tes3 = \\{ git = \"https://github.com/staticnation/tes3\" \\}")
+                 "tes3 = { path = \"../vendor/tes3\" }")
+
+                (("bytes_io = \\{ git = \"https://github.com/staticnation/tes3\" \\}")
+                 "bytes_io = { path = \"../vendor/tes3/libs/bytes_io\" }")
+
+                ;; GTK patches.
+                (("glib = \\{ git = \"https://github.com/staticnation/gtk-0.18-patches\" \\}")
+                 "glib = { path = \"../vendor/gtk-0.18-patches/glib\" }")
+
+                (("glib-macros = \\{ git = \"https://github.com/staticnation/gtk-0.18-patches\" \\}")
+                 "glib-macros = { path = \"../vendor/gtk-0.18-patches/glib-macros\" }")
+
+                (("gtk3-macros = \\{ git = \"https://github.com/staticnation/gtk-0.18-patches\" \\}")
+                 "gtk3-macros = { path = \"../vendor/gtk-0.18-patches/gtk3-macros\" }")
+
+                (("proc-macro-error = \\{ git = \"https://github.com/staticnation/gtk-0.18-patches\" \\}")
+                 "proc-macro-error = { path = \"../vendor/gtk-0.18-patches/proc-macro-error\" }"))
+
+
+              ;; ----------------------------------------------------------
+              ;; Patch every workspace member that uses Git dependencies.
+              ;;
+              ;; Each manifest is two directories below the source root,
+              ;; hence ../../vendor.
+              ;; ----------------------------------------------------------
+
+              
+              (for-each
+               (lambda (manifest)
+              
+                 ;; bytes_io is a separate crate inside tes3/libs.
+                 ;; Handle it BEFORE the generic TES3 Git substitution.
+                 (substitute* manifest
+                   (("bytes_io = \\{ git = \"https://github.com/Greatness7/tes3\", package = \"bytes_io\" \\}")
+                    "bytes_io = { path = \"../../vendor/tes3/libs/bytes_io\" }"))
+              
+                 ;; Remaining Git dependencies.
+                 (substitute* manifest
+                   (("git = \"https://github.com/Greatness7/tes3\"")
+                    "path = \"../../vendor/tes3\"")
+              
+                   (("git = \"https://github.com/staticnation/tes3\"")
+                    "path = \"../../vendor/tes3\"")
+              
+                   (("git = \"https://github.com/staticnation/merge_to_master\"")
+                    "path = \"../../vendor/merge_to_master\"")
+              
+                   (("git = \"https://github.com/staticnation/tes3cmd-rs\"")
+                    "path = \"../../vendor/tes3cmd-rs\"")))
+              
+               '("conflictcore/Cargo.toml"
+                 "editcore/Cargo.toml"
+                 "gardenfell-g7/Cargo.toml"
+                 "landcore/Cargo.toml"
+                 "luacore/Cargo.toml"
+                 "toolscore/Cargo.toml"
+                 "viewcore/Cargo.toml"))
+
+
+              ;; ----------------------------------------------------------
+              ;; merge_to_master has its own TES3 Git dependency.
+              ;; Its directory is alongside vendor/tes3.
+              ;; ----------------------------------------------------------
+
+              (substitute*
+                  "../vendor/merge_to_master/Cargo.toml"
+                (("git = \"https://github.com/staticnation/tes3\"")
+                 "path = \"../tes3\""))
+
+              #t))
+
+
+          ;; ----------------------------------------------------------------
+          ;; Synchronize metadata with release v5.0.9.
+          ;; The upstream manifests still say 5.0.7.
+          ;; ----------------------------------------------------------------
+
+          (add-after 'vendor-git-dependencies 'set-release-version
+            (lambda _
+              (substitute* "Cargo.toml"
+                (("version = \"5\\.0\\.7\"")
+                 "version = \"5.0.9\""))
+
+              (substitute* "cli/Cargo.toml"
+                (("version = \"5\\.0\\.7\"")
+                 "version = \"5.0.9\""))
+
+              (substitute* "tauri.conf.json"
+                (("\"version\": \"5\\.0\\.7\"")
+                 "\"version\": \"5.0.9\""))
+
+              #t))
+          ;; Force libsqlite3-sys to use its bundled SQLite source.
+          ;; Guix's system SQLite is too old for rusqlite 0.43.
+          (add-before 'build 'force-bundled-sqlite
+            (lambda _
+              (setenv "LIBSQLITE3_SYS_USE_PKG_CONFIG" "0")
+              #t)))))
+
+
+    ;; ----------------------------------------------------------------------
+    ;; Runtime and source inputs.
+    ;; ----------------------------------------------------------------------
+    (inputs
+     (append
+      (list
+       (list "tes3-source" wraithguard-tes3-source)
+       (list "gtk-patches-source" wraithguard-gtk-patches-source)
+       (list "merge-to-master-source" wraithguard-merge-to-master-source)
+       (list "tes3cmd-source" wraithguard-tes3cmd-source)
+
+       ;; Tauri native dependencies.
+       (list "gtk+" gtk+)
+       (list "webkitgtk" webkitgtk-for-gtk3)
+       (list "librsvg" librsvg)
+       (list "zstd" zstd "lib"))
+
+      ;; Registry dependencies imported from Cargo.lock.
+      (map
+       (lambda (source)
+         (list (origin-file-name source) source))
+       (cargo-inputs
+        'wraithguard-toolkit
+        #:module '(buffersquid packages rust-crates)))))
+
+    (native-inputs
+     (list
+      (list "pkg-config" pkg-config)))
+
+    (home-page
+     "https://github.com/staticnation/WraithguardToolkit")
+
+    (synopsis "Morrowind modding toolkit")
+
+    (description
+     "Wraithguard Toolkit provides a graphical application and command-line
+tools for working with Morrowind game data and plugins.")
+
+    (license (list license:expat license:gpl2))))
