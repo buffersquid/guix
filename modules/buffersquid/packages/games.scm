@@ -520,3 +520,69 @@ patch that adjusts light colors and radii. It supports negative-light
 policies, configurable lighting behavior, nested OpenMW configurations,
 and optional Enlightened Flames mesh conversion.")
     (license license:gpl3+)))
+
+(define-public gocoverify
+  (package
+    (name "gocoverify")
+    (version "1.1")
+
+    (source
+     (origin
+       (method url-fetch)
+       (uri
+        (string-append
+         "https://gitlab.com/modding-openmw/gocoverify/"
+         "-/archive/" version "/gocoverify-" version ".tar.gz"))
+       (sha256
+        (base32
+         "0iv3wflcpaw0hqw51nxxsy851vn6bc39zcq8alrnq9zl8v7azjim"))))
+
+    (build-system go-build-system)
+
+    (arguments
+     (list
+      #:go go-1.27
+      #:import-path "gitlab.com/modding-openmw/gocoverify"
+      #:unpack-path "gitlab.com/modding-openmw/gocoverify"
+      #:install-source? #f
+      #:tests? #t
+
+      ;; Test all packages, including internal/coverify.
+      #:test-subdirs #~(list "...")
+
+      ;; defaults.toml is embedded using go:embed.
+      #:embed-files
+      #~(list
+         "internal/coverify/defaults.toml")
+
+      #:phases
+      #~(modify-phases %standard-phases
+
+          ;; Upstream's Version is a constant, so linker injection
+          ;; cannot change it. Substitute the packaged version.
+        (add-after 'unpack 'set-version
+          (lambda _
+            (substitute*
+                "src/gitlab.com/modding-openmw/gocoverify/internal/coverify/run.go"
+              (("const Version = \"0.1.0\"")
+               (string-append
+                "const Version = \"" #$version "\"")))))
+
+          ;; Match upstream's CGO-free release builds.
+          (add-before 'build 'disable-cgo
+            (lambda _
+              (setenv "CGO_ENABLED" "0"))))))
+
+    (inputs
+     (list
+      go-github-com-pelletier-go-toml-v2))
+
+    (home-page "https://modding-openmw.gitlab.io/gocoverify/")
+    (synopsis "OpenMW groundcover generation tool")
+    (description
+     "GOCoverify converts ordinary exterior objects into OpenMW
+groundcover. It reads TES3 plugins directly, accounts for load
+order changes and deleted or moved references, and copies the
+corresponding meshes from loose files or BSA archives. It generates
+groundcover and deleted-reference plugins.")
+    (license license:gpl3+)))
