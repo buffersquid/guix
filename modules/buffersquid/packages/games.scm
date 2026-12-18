@@ -459,3 +459,64 @@ filtering, and merging Elder Scrolls plugin files. It supports ESP,
 ESM, OMWAddon, and OMWGame formats, including YAML-based plugin
 representations and automatic conflict resolution when merging plugins.")
     (license license:gpl3+)))
+
+(define-public lumenaire
+  (package
+    (name "lumenaire")
+    (version "1.0-test")
+
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://gitlab.com/modding-openmw/lumenaire.git")
+             (commit "b8f490016195472d8735086c88e123f0a6fceca3")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "0i30j53g7f15vqb7l5qiidgch8bvn3fjwsvssd4pkk01y5syz5p3"))))
+
+    (build-system go-build-system)
+
+    (arguments
+     (list
+      #:go go-1.27
+      #:import-path "gitlab.com/modding-openmw/lumenaire"
+      #:unpack-path "gitlab.com/modding-openmw/lumenaire"
+      #:install-source? #f
+      #:tests? #t
+
+      ;; Run tests in all packages, including internal/.
+      #:test-subdirs #~(list "...")
+
+      ;; Preserve non-Go files needed for embedding and tests.
+      #:embed-files
+      #~(list
+         "internal/lightfixes/defaults.toml"
+         "internal/lightfixes/testdata/waza-colors.json"
+         "internal/enlightenedflames/assets/.*\\.nif")
+
+      ;; Match upstream's CGO-free build and inject release version.
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-before 'build 'disable-cgo
+            (lambda _
+              (setenv "CGO_ENABLED" "0"))))
+
+      #:build-flags
+      #~(list
+         (string-append
+          "-ldflags=-s -w -X main.version="
+          #$version))))
+
+    (inputs
+     (list go-github-com-pelletier-go-toml-v2))
+
+    (home-page "https://modding-openmw.gitlab.io/lumenaire/")
+    (synopsis "OpenMW lighting patch generator")
+    (description
+     "Lumenaire reads an OpenMW plugin load order and generates a lighting
+patch that adjusts light colors and radii. It supports negative-light
+policies, configurable lighting behavior, nested OpenMW configurations,
+and optional Enlightened Flames mesh conversion.")
+    (license license:gpl3+)))
