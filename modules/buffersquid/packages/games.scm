@@ -6,8 +6,10 @@
   #:use-module (guix git-download)
   #:use-module (guix download)
   #:use-module (guix build-system copy)
+  #:use-module (guix build-system pyproject)
 
   #:use-module (buffersquid config)
+  #:use-module (buffersquid packages python-xyz)
 
   #:use-module (gnu packages compression)
   #:use-module (gnu packages curl)
@@ -15,6 +17,10 @@
   #:use-module (gnu packages vulkan)
   #:use-module ((gnu packages game-development)
                 #:prefix upstream:)
+  #:use-module (gnu packages python-xyz)
+  #:use-module (gnu packages python-crypto)
+  #:use-module (gnu packages python-web)
+  #:use-module (gnu packages python-build)
 
   #:use-module (nongnu packages game-client)
   #:use-module (nonguix multiarch-container)
@@ -119,6 +125,11 @@
 (define-public mo2-lint
   (nonguix-container->package mo2-lint-container))
 
+
+;; --------------------------------------------------------------------------
+;; OpenMW and it's Helpers
+;; --------------------------------------------------------------------------
+
 (define-public openmw-rc3
   (let ((version "0.52.0-rc3"))
     (package
@@ -135,3 +146,82 @@
          (sha256
           (base32
            "063nx2jd8p0lg1zssdynxrh5mc78x2sakln6i00pacj5ncxz9vq8")))))))
+
+(define-public umo
+  (package
+    (name "umo")
+    (version "0.11.5")
+    (source
+     (origin
+       (method url-fetch)
+       (uri
+        (string-append
+         "https://gitlab.com/modding-openmw/umo/-/archive/"
+         version "/umo-" version ".tar.gz"))
+       (sha256
+        (base32
+         "0p769fyk3sqj3zkw0rlnxw2alqfilff6zc6fqb55d2g6dym43dfz"))))
+    (build-system pyproject-build-system)
+
+    (arguments
+     (list
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+
+          ;; Tell setuptools which top-level modules to install.
+          (add-after 'unpack 'fix-module-discovery
+            (lambda _
+              (substitute* "pyproject.toml"
+                (("\\[tool\\.setuptools\\]\n")
+                 (string-append
+                  "[tool.setuptools]\n"
+                  "py-modules = ["
+                  "\"args\", \"cache\", \"checks\", \"config\", "
+                  "\"dl\", \"endorse\", \"handlers\", \"hash\", "
+                  "\"helper\", \"icon\", \"link_socket\", \"log\", "
+                  "\"mega\", \"momw_types\", \"nexus\", "
+                  "\"nexus_limits\", \"nodeps\", \"notification\", "
+                  "\"p\", \"package_format\", \"pseudomagic\", "
+                  "\"rar\", \"single_file_archive\", \"sso\", "
+                  "\"subcmds\", \"u7zip\", \"umo\", "
+                  "\"umocurldl\", \"umodb\", \"umonxm\", "
+                  "\"umorequests\", \"umotqdmrich\", \"wayback\""
+                  "]\n")))))
+
+          ;; The source archive does not contain Git metadata.
+          (add-before 'build 'set-version
+            (lambda _
+              (setenv "SETUPTOOLS_SCM_PRETEND_VERSION"
+                      #$version))))))
+
+    (native-inputs
+     (list python-setuptools
+           python-setuptools-scm))
+
+    (propagated-inputs
+     (list
+      python-beautifulsoup4
+      python-click-8.1.8
+      python-coloredlogs
+      python-curldl
+      python-dbus-1.4.0
+      python-platformdirs
+      python-plyer
+      python-pwinput
+      python-pycryptodomex
+      python-pycurl-7.49.0
+      python-pydantic
+      python-questionary
+      python-toml
+      python-typer
+      python-wand
+      python-websockets
+      python-xsdata))
+
+    (home-page "https://modding-openmw.gitlab.io/umo/")
+    (synopsis "Automatic modlist downloader for OpenMW")
+    (description
+     "UMO automates downloading, extracting, and updating OpenMW modlists
+from Modding-OpenMW.com.")
+    (license agpl3+)))
