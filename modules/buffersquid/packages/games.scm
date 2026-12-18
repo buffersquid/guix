@@ -586,3 +586,99 @@ order changes and deleted or moved references, and copies the
 corresponding meshes from loose files or BSA archives. It generates
 groundcover and deleted-reference plugins.")
     (license license:gpl3+)))
+
+
+(define merged-lands-tes3-source
+  (origin
+    (method git-fetch)
+    (uri
+     (git-reference
+      (url "https://github.com/Greatness7/tes3")
+      (commit "c5dd8d261372b4d1677ae9ee3aba13442820e907")))
+    (file-name (git-file-name "tes3" "0.0.1"))
+    (sha256
+     (base32
+      "17zgapyklgydx70l42vi2y4pm4zq8rs8i37bd7fgwsdjhdhs403c"))))
+
+(define-public merged-lands
+  (package
+    (name "merged-lands")
+    (version "1.4")
+
+    (source
+     (origin
+       (method git-fetch)
+       (uri
+        (git-reference
+         (url "https://github.com/Sophialovesmorrowind/OpenMWMergedLands")
+         (commit "792e8fa4a355d881129c8248b9f4751716b27c27")))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32
+         "1kxmcxkrnxma8gwwjdivsmwksh2s0ihqy3zrhkxs8n4nqpgqxbhx"))))
+
+    (build-system cargo-build-system)
+
+    (arguments
+     (list
+      #:install-source? #f
+      #:tests? #t
+
+      #:phases
+      #~(modify-phases %standard-phases
+        ;; So hacky, but I really don't want to package
+        ;; rust-1.99, and it seems to work with the guix packaged version
+        (add-after 'unpack 'lower-rust-version
+          (lambda _
+            (substitute* "Cargo.toml"
+              (("rust-version = \"1\\.99\\.0\"")
+               "rust-version = \"1.98.1\""))))
+
+          ;; Vendor the Git-based TES3 dependency.
+          (add-after 'unpack 'vendor-tes3
+            (lambda* (#:key inputs #:allow-other-keys)
+              (mkdir-p "vendor")
+
+              (copy-recursively
+               (assoc-ref inputs "tes3-source")
+               "vendor/tes3")
+
+              ;; Replace the upstream Git dependency with our local copy.
+              (substitute* "Cargo.toml"
+                (("version = \"1\\.3\\.0\"")
+                 "version = \"1.4.0\"")
+                (("git = \"https://github.com/Greatness7/tes3\"")
+                 "path = \"vendor/tes3\"")
+                (("rev = \"c5dd8d261372b4d1677ae9ee3aba13442820e907\"\n")
+                 ""))
+
+              ;; Update Cargo.lock to reflect the local path dependency.
+              (substitute* "Cargo.lock"
+                (("name = \"merged_lands\"\nversion = \"1\\.3\\.0\"")
+                 "name = \"merged_lands\"\nversion = \"1.4.0\"")
+                (("source = \"git.*Greatness7/tes3.*\"\n")
+                 "")))))))
+
+    (inputs
+     (append
+      (list
+       (list "tes3-source" merged-lands-tes3-source))
+
+      (map
+       (lambda (source)
+         (list (origin-file-name source) source))
+       (cargo-inputs 'merged_lands
+                     #:module '(buffersquid packages rust-crates)))))
+
+    (home-page
+     "https://sophialovesmorrowind.github.io/OpenMWMergedLands/")
+
+    (synopsis "OpenMW and Morrowind terrain merger")
+
+    (description
+     "Merged Lands combines terrain modifications from multiple Morrowind
+plugins into a single plugin. It merges LAND records, resolves terrain
+conflicts, repairs landscape seams, and generates an OpenMW OMWAddon
+or classic Morrowind ESP plugin.")
+
+    (license license:expat)))
